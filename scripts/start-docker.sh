@@ -4,13 +4,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="$ROOT/docker-compose.dev.yml"
-BUILD=true
+BUILD=""
 DETACH=false
 
 for arg in "$@"; do
   case "$arg" in
+    --build)
+      BUILD=--build
+      ;;
     --no-build)
-      BUILD=false
+      BUILD=--no-build
       ;;
     -d|--detach)
       DETACH=true
@@ -21,8 +24,11 @@ for arg in "$@"; do
 
 选项：
   -d, --detach   后台启动
-  --no-build     不重新构建镜像
+  --build        启动前显式构建镜像
+  --no-build     仅使用已有镜像
   -h, --help     显示帮助
+
+默认复用本地开发镜像，缺少镜像时自动构建。
 EOF
       exit 0
       ;;
@@ -63,13 +69,8 @@ fi
 
 cd "$ROOT"
 
-if [ "$BUILD" = true ]; then
-  echo "==> 构建 video-canvas Docker 镜像"
-  docker compose -f "$COMPOSE_FILE" build
-fi
-
 echo "==> 启动 video-canvas Docker 开发环境"
-docker compose -f "$COMPOSE_FILE" up -d --no-build --remove-orphans
+docker compose -f "$COMPOSE_FILE" up -d ${BUILD:+"$BUILD"} --remove-orphans
 
 # 新容器替换完成后，上一版开发镜像才可能成为悬空镜像。
 echo "==> 清理 video-canvas 悬空开发镜像"

@@ -5,7 +5,7 @@ setlocal EnableExtensions
 rem Docker 开发环境启动脚本（Windows）
 for %%I in ("%~dp0..") do set "ROOT=%%~fI\"
 set "COMPOSE_FILE=%ROOT%docker-compose.dev.yml"
-set "BUILD=--build"
+set "BUILD="
 set "DETACH="
 
 if not exist "%COMPOSE_FILE%" (
@@ -26,21 +26,16 @@ if errorlevel 1 (
 )
 
 for %%A in (%*) do (
-  if /I "%%A"=="--no-build" set "BUILD="
+  if /I "%%A"=="--build" set "BUILD=--build"
+  if /I "%%A"=="--no-build" set "BUILD=--no-build"
   if /I "%%A"=="-d" set "DETACH=-d"
   if /I "%%A"=="--detach" set "DETACH=-d"
   if /I "%%A"=="-h" goto :help
   if /I "%%A"=="--help" goto :help
 )
 
-if defined BUILD (
-  echo ==^> 构建 video-canvas Docker 镜像
-  docker compose -f "%COMPOSE_FILE%" build
-  if errorlevel 1 exit /b 1
-)
-
 echo ==^> 启动 video-canvas Docker 开发环境
-docker compose -f "%COMPOSE_FILE%" up -d --no-build --remove-orphans
+docker compose -f "%COMPOSE_FILE%" up -d %BUILD% --remove-orphans
 if errorlevel 1 exit /b %errorlevel%
 
 echo ==^> 清理 video-canvas 悬空开发镜像
@@ -65,6 +60,9 @@ echo 用法：start-docker.bat [选项]
 echo.
 echo 选项：
 echo   -d, --detach   后台启动
-echo   --no-build     不重新构建镜像
+echo   --build        启动前显式构建镜像
+echo   --no-build     仅使用已有镜像
 echo   -h, --help     显示帮助
+echo.
+echo 默认复用本地开发镜像，缺少镜像时自动构建。
 exit /b 0

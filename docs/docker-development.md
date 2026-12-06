@@ -5,7 +5,7 @@
 ## 启动
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.dev.yml up
 ```
 
 也可以直接运行根目录脚本：
@@ -34,14 +34,16 @@ scripts/start-docker.bat --detach
 
 前端容器里的 Vite 代理通过 `http://backend:8080` 访问后端；浏览器仍然使用同源的 `/api/v1` 和 WebSocket 地址。后端通过 `APP_DATABASE_DSN`、`APP_REDIS_ADDR` 等环境变量连接 Compose 服务名，不要在容器配置里使用 `127.0.0.1`。
 
-启动脚本在容器替换完成后清理带有项目标签的悬空开发镜像。已有开发镜像时，可加 `--no-build` 直接启动。后端和前端启动时分别执行 `go mod download` 和 `bun install --frozen-lockfile`，修改 `go.mod`、`go.sum`、`package.json` 或 `bun.lock` 后重启对应服务即可同步新增依赖，继续复用缓存卷。
+启动脚本默认复用本地开发镜像，缺少镜像时由 Compose 自动构建。修改 `Dockerfile.dev` 或镜像内的系统依赖后，加 `--build` 显式构建。加 `--no-build` 可只用已有镜像启动。启动脚本在容器替换完成后清理带有项目标签的悬空开发镜像。
+
+后端和前端启动时分别执行 `go mod download` 和 `bun install --frozen-lockfile`。修改 `go.mod`、`go.sum`、`package.json` 或 `bun.lock` 后重启对应服务即可同步新增依赖，继续复用缓存卷。
 
 开发机磁盘紧张时，用 `docker buildx ls` 确认 builder，再用 `docker buildx du` 查看缓存占用。默认 `docker` builder 可以在 Docker Desktop 的 **Settings → Docker Engine** 或 Linux 的 `daemon.json` 把 `builder.gc.defaultKeepStorage` 设为 `10GB`，并保持 `builder.gc.enabled` 为 `true`。将这些键合并到已有配置。使用 `docker-container` 等独立 builder 时，在其 `buildkitd.toml` 配置垃圾回收。Go 和 Bun 的依赖缓存卷需要单独查看，开发数据库和素材卷应保留。
 
 ### 画布实时协作测试
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build --wait
+docker compose -f docker-compose.dev.yml up --wait
 ```
 
 站点默认允许开启实时协作。用所有者账号进入一张普通画布，在左上角画布菜单选择「开启实时协作」，再分别邀请编辑成员和仅查看者。若要测试站点关闭协作入口，可在 `.env` 中设置 `APP_CANVAS_COLLABORATION_ENABLED=false`。若已有开发实例占用端口，沿用该实例的 Compose 项目与端口配置。
@@ -50,7 +52,7 @@ docker compose -f docker-compose.dev.yml up --build --wait
 
 ```bash
 # 后台启动
-docker compose -f docker-compose.dev.yml up -d --build
+docker compose -f docker-compose.dev.yml up -d
 
 # 查看日志
 docker compose -f docker-compose.dev.yml logs -f backend web

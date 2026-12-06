@@ -144,10 +144,19 @@ reject 'image rm' "$CALLS"
 : > "$CALLS"
 bash "$tmp/dev/scripts/start-docker.sh" --no-build -d > "$tmp/output" 2>&1
 reject ' build' "$CALLS"
+expect 'up -d --no-build --remove-orphans' "$CALLS"
 expect 'image prune --force --filter label=io.video-canvas.dev=true' "$CALLS"
 awk '/ up /{up=NR} /image prune/{prune=NR} END{exit !(up && up<prune)}' "$CALLS"
 
 : > "$CALLS"
 bash "$tmp/dev/scripts/start-docker.sh" > "$tmp/output" 2>&1
-awk '/ build$/{build=NR} / up -d /{up=NR} /image prune/{prune=NR} / up --no-build --no-recreate$/{attach=NR} END{exit !(build && build<up && up<prune && prune<attach)}' "$CALLS"
+reject ' build' "$CALLS"
+reject 'up -d --build' "$CALLS"
+expect 'up -d --remove-orphans' "$CALLS"
+awk '/ up -d /{up=NR} /image prune/{prune=NR} / up --no-build --no-recreate$/{attach=NR} END{exit !(up && up<prune && prune<attach)}' "$CALLS"
+
+: > "$CALLS"
+bash "$tmp/dev/scripts/start-docker.sh" --build -d > "$tmp/output" 2>&1
+expect 'up -d --build --remove-orphans' "$CALLS"
+reject 'up --no-build --no-recreate' "$CALLS"
 printf 'Docker 运维脚本回归测试通过\n'
